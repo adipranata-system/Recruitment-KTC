@@ -3,13 +3,12 @@
  * RMS v3.0 (RECRUITMENT MANAGEMENT SYSTEM) — E-RECRUITMENT PORTAL MODULE
  * Ecosystem : AP Systems (Adi Pranata Systems)
  * Author    : Adi Pranata
- * Version   : 3.5.0
+ * Version   : 3.6.0
  * ============================================================================
  * Modul ini menangani:
- * 1. Katalog & rincian kualifikasi 4 posisi aktif (Chief Mechanic, Trainer Operator,
- *    Electrician, & Maintenance Servicing Mechanic Autolube/Fire Suppression) + arsip.
- * 2. Pengawasan batas waktu terakhir pendaftaran (05 Desember 2026).
- * 3. Penyesuaian otomatis catatan tahapan seleksi (Leadership, Trainer, Mechanic Crew).
+ * 1. Katalog & rincian kualifikasi posisi aktif ("GA - Electrician") + arsip posisi.
+ * 2. Pengawasan batas waktu terakhir pendaftaran (22 Desember 2026).
+ * 3. Penyesuaian otomatis catatan tahapan seleksi (Wawancara / Interview umum).
  * 4. Algoritma validasi struktur 16 digit NIK (Lapis 1 - Client-Side).
  * 5. Verifikasi database real-time & penguncian formulir bertahap (Gate Lock).
  * 6. Manajemen unggah berkas dokumen PDF/DOCX (Drag & Drop, Maks. 10 MB).
@@ -18,9 +17,9 @@
 
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyt2wxM1hylQ-WFBXXjn2Mqk8iVbG0zspK6Vb4VSzRJ7DnmQ7vC97CH6WI4qI0rzksjqw/exec";
 
-// Pengaturan Batas Waktu Terakhir Pendaftaran (05 Desember 2026 Pukul 23:59:59)
-const APPLICATION_DEADLINE_TEXT = "05 Desember 2026";
-const APPLICATION_DEADLINE_DATE = new Date(2026, 11, 5, 23, 59, 59); // Bulan 11 = Desember (0-indexed)
+// Pengaturan Batas Waktu Terakhir Pendaftaran (22 Desember 2026 Pukul 23:59:59)
+const APPLICATION_DEADLINE_TEXT = "22 Desember 2026";
+const APPLICATION_DEADLINE_DATE = new Date(2026, 11, 22, 23, 59, 59); // Bulan 11 = Desember (0-indexed)
 
 function isDeadlinePassed() {
   return new Date() > APPLICATION_DEADLINE_DATE;
@@ -37,8 +36,23 @@ const VALID_PROVINCES = [
   "91", "92", "93", "94", "95", "96"                          // Papua
 ];
 
-// Dataset Persyaratan Kualifikasi Lengkap (4 Posisi Aktif + Arsip 25 Posisi)
+// Dataset Persyaratan Kualifikasi Lengkap (1 Posisi Aktif + Arsip 29 Posisi)
 const jobQualifications = {
+  'ga-1': {
+    title: "GA - Electrician",
+    category: "General Affairs & Facility Maintenance",
+    selectValue: "GA - Electrician",
+    requirements: [
+      "Batas waktu terakhir pendaftaran & pengiriman berkas: 22 Desember 2026.",
+      "Jenis Kelamin: Khusus Laki-laki.",
+      "Usia: 25 s/d 45 tahun.",
+      "Pendidikan minimal SMA / SMK sederajat.",
+      "Pengalaman minimal 4–5 tahun di bidang kelistrikan, tata udara (AC), dan radio komunikasi.",
+      "Wajib memiliki minimal SIM A yang masih aktif.",
+      "Diutamakan memiliki sertifikat K3 Listrik serta melampirkan surat pengalaman kerja (Paklaring).",
+      "Keahlian Teknis Wajib (Menguasai Seluruhnya): (1) Merakit panel dari Generator – Main Panel – Distribusi, (2) Instalasi AC, (3) Service AC, (4) Service Water Heater, (5) Instalasi kelistrikan mess (panel, stop kontak, lampu, sakelar, dsb.), (6) Service Radio HT dan Rig, (7) Instalasi Radio Rig, dan (8) Mampu melakukan programming frekuensi radio."
+    ]
+  },
   'cm-1': {
     title: "Chief Mechanic",
     category: "Plant & Workshop Leadership",
@@ -498,10 +512,15 @@ function openDetailModal(jobId) {
     listEl.appendChild(li);
   });
 
-  // Penyesuaian otomatis catatan tahapan seleksi (Leadership, Trainer, Mechanic Crew, vs Operator/Admin)
+  // Penyesuaian otomatis catatan tahapan seleksi (General Affairs / Interview Only vs posisi arsip)
   const notesEl = document.getElementById('modalSelectionNotes');
   if (notesEl) {
-    if (jobId === 'cm-1') {
+    if (jobId === 'ga-1') {
+      notesEl.innerHTML = `
+        <p><i class="fa-solid fa-circle-dot text-[9px] text-amber-600 mr-1.5"></i><strong>Tahapan Seleksi:</strong> Kandidat yang lolos seleksi administrasi akan mengikuti tahap <strong>Wawancara (Interview)</strong> bersama tim HR dan user terkait (tanpa tes praktik).</p>
+        <p><i class="fa-solid fa-circle-dot text-[9px] text-amber-600 mr-1.5"></i><strong>Verifikasi Lisensi &amp; Rekam Jejak:</strong> Wajib memiliki minimal <strong>SIM A</strong> aktif, diutamakan melampirkan sertifikat <strong>K3 Listrik</strong> serta surat pengalaman kerja (<em>Paklaring</em>), dan lolos pemeriksaan kesehatan (MCU) Site.</p>
+      `;
+    } else if (jobId === 'cm-1') {
       notesEl.innerHTML = `
         <p><i class="fa-solid fa-circle-dot text-[9px] text-amber-600 mr-1.5"></i><strong>Tahapan Seleksi Level Pimpinan:</strong> Kandidat yang lolos seleksi administrasi akan mengikuti tahap <strong>Wawancara Teknis, Manajemen Workshop (PA/MA &amp; Backlog), serta Kepemimpinan</strong> bersama Plant Manager / Manajemen PT KTC Coal Mining &amp; Energy.</p>
         <p><i class="fa-solid fa-circle-dot text-[9px] text-amber-600 mr-1.5"></i><strong>Verifikasi Rekam Jejak:</strong> Wajib melampirkan surat pengalaman kerja (<em>Paklaring</em>) yang relevan dan bersedia mengikuti verifikasi referensi (<em>reference check</em>) serta pemeriksaan kesehatan (MCU) Site.</p>
@@ -550,7 +569,7 @@ if (modal) {
 
 function pilihLoker(posisiNama) {
   const select = document.getElementById('posisiSelect');
-  if (select) {
+  if (select && posisiNama) {
     for (let i = 0; i < select.options.length; i++) {
       if (select.options[i].value === posisiNama) {
         select.selectedIndex = i;
@@ -1393,7 +1412,7 @@ if (formElement) {
 // ================= INISIALISASI HALAMAN & NAVIGASI GULIR =================
 window.addEventListener('DOMContentLoaded', () => {
   if (isDeadlinePassed()) {
-    ['chiefStatusBadge', 'trainerStatusBadge', 'electricianStatusBadge', 'autolubeStatusBadge'].forEach(badgeId => {
+    ['gaStatusBadge', 'chiefStatusBadge', 'trainerStatusBadge', 'electricianStatusBadge', 'autolubeStatusBadge'].forEach(badgeId => {
       const statusBadge = document.getElementById(badgeId);
       if (statusBadge) {
         statusBadge.className = "text-[11px] font-extrabold px-3 py-1 rounded-lg bg-rose-100 text-rose-700 border border-rose-300";
