@@ -20,7 +20,7 @@ const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyt2wxM1hylQ-WFBXXjn
 
 // Pengaturan Batas Waktu Terakhir Pendaftaran (05 Desember 2026 Pukul 23:59:59)
 const APPLICATION_DEADLINE_TEXT = "05 Desember 2026";
-const APPLICATION_DEADLINE_DATE = new Date(2026, 11, 5, 23, 59, 59); // Bulan 11 = Desember (0-indexed)
+const APPLICATION_DEADLINE_DATE = new Date(2026, 11, 13, 23, 59, 59); // Bulan 11 = Desember (0-indexed)
 
 function isDeadlinePassed() {
   return new Date() > APPLICATION_DEADLINE_DATE;
