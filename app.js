@@ -3,7 +3,7 @@
  * RMS v3.0 (RECRUITMENT MANAGEMENT SYSTEM) — E-RECRUITMENT PORTAL MODULE
  * Ecosystem : AP Systems (Adi Pranata Systems)
  * Author    : Adi Pranata
- * Version   : 3.6.0
+ * Version   : 3.7.0
  * ============================================================================
  * Modul ini menangani:
  * 1. Katalog & rincian kualifikasi posisi aktif ("GA - Electrician") + arsip posisi.
@@ -430,19 +430,19 @@ let currentCategory = 'all';
 // ================= FILTER KATEGORI & PENCARIAN REAL-TIME =================
 function setCategory(cat) {
   currentCategory = cat;
-  const btnAll = document.getElementById('btn-all');
-  const btnOp = document.getElementById('btn-operator');
-  const btnMech = document.getElementById('btn-mechanic');
-  const btnSupp = document.getElementById('btn-support');
+  const categoryButtons = {
+    all: document.getElementById('btn-all'),
+    operator: document.getElementById('btn-operator'),
+    mechanic: document.getElementById('btn-mechanic'),
+    support: document.getElementById('btn-support')
+  };
 
-  [btnAll, btnOp, btnMech, btnSupp].forEach(b => {
-    if (b) b.className = "px-3.5 py-2 rounded-xl text-slate-600 hover:text-slate-900 transition";
+  Object.entries(categoryButtons).forEach(([key, btn]) => {
+    if (!btn) return;
+    btn.className = key === cat
+      ? "px-3.5 py-2 rounded-xl bg-white text-slate-900 shadow-sm transition font-bold"
+      : "px-3.5 py-2 rounded-xl text-slate-600 hover:text-slate-900 transition";
   });
-
-  if (cat === 'all' && btnAll) btnAll.className = "px-3.5 py-2 rounded-xl bg-white text-slate-900 shadow-sm transition font-bold";
-  if (cat === 'operator' && btnOp) btnOp.className = "px-3.5 py-2 rounded-xl bg-white text-slate-900 shadow-sm transition font-bold";
-  if (cat === 'mechanic' && btnMech) btnMech.className = "px-3.5 py-2 rounded-xl bg-white text-slate-900 shadow-sm transition font-bold";
-  if (cat === 'support' && btnSupp) btnSupp.className = "px-3.5 py-2 rounded-xl bg-white text-slate-900 shadow-sm transition font-bold";
 
   applyFilters();
 }
@@ -653,7 +653,7 @@ function validateNikStructure(nik, usiaVal, genderVal) {
 
   // 6. Cek Digit 13-16: Nomor Seri Urut
   const serial = nik.substring(12, 16);
-  if (serial === "1111" || serial === "9999" || serial === "1234") {
+  if (serial === "0000" || serial === "1111" || serial === "9999" || serial === "1234") {
     return { valid: false, reason: "Nomor seri urut (4 digit terakhir) tidak memenuhi standar e-KTP sah." };
   }
 
@@ -692,6 +692,38 @@ function formatWhatsAppNumber(phone) {
 let isNikVerified = false;
 let lastCheckedNik = "";
 let nikDebounceTimer = null;
+let nikAbortController = null;
+
+// Helper fetch dengan timeout & dukungan AbortSignal eksternal
+async function fetchJsonWithTimeout(url, options = {}, timeoutMs = 15000, externalSignal = null) {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(new Error("Request timeout")), timeoutMs);
+
+  const onExternalAbort = () => controller.abort(externalSignal.reason);
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      clearTimeout(timeoutId);
+      throw new DOMException("Aborted", "AbortError");
+    }
+    externalSignal.addEventListener("abort", onExternalAbort, { once: true });
+  }
+
+  try {
+    const res = await fetch(url, { ...options, signal: controller.signal });
+    const rawText = await res.text();
+    try {
+      return JSON.parse(rawText);
+    } catch (parseErr) {
+      if (rawText.trim().startsWith('<') || rawText.includes('<!DOCTYPE')) {
+        throw new Error("Akses Google Apps Script tertolak / membutuhkan login. Pastikan setelan deployment 'Who has access' adalah 'Anyone'.");
+      }
+      throw new Error("Format respons server tidak valid: " + parseErr.message);
+    }
+  } finally {
+    clearTimeout(timeoutId);
+    if (externalSignal) externalSignal.removeEventListener("abort", onExternalAbort);
+  }
+}
 
 function checkNikInputAvailability() {
   const genderVal = document.getElementById('genderInput').value;
@@ -716,7 +748,8 @@ function checkNikInputAvailability() {
     return false;
   }
 
-  const isPrerequisiteMet = Boolean(genderVal && usiaVal && parseInt(usiaVal, 10) >= 18);
+  const parsedAge = parseInt(usiaVal, 10);
+  const isPrerequisiteMet = Boolean(genderVal && usiaVal && parsedAge >= 18 && parsedAge <= 65);
 
   if (!isPrerequisiteMet) {
     ktpInput.disabled = true;
@@ -733,7 +766,7 @@ function checkNikInputAvailability() {
     
     if (!ktpInput.value) {
       feedbackEl.className = "text-[11px] font-medium text-slate-500 pt-1";
-      feedbackEl.innerHTML = '<i class="fa-solid fa-circle-info text-amber-500 mr-1"></i>Pilih Jenis Kelamin dan isi Usia (min. 18 tahun) terlebih dahulu untuk membuka kolom NIK.';
+      feedbackEl.innerHTML = '<i class="fa-solid fa-circle-info text-amber-500 mr-1"></i>Pilih Jenis Kelamin dan isi Usia (18–65 tahun) terlebih dahulu untuk membuka kolom NIK.';
     }
     return false;
   } else {
@@ -846,6 +879,10 @@ function clearNikInput() {
   isNikVerified = false;
   lastCheckedNik = "";
   clearTimeout(nikDebounceTimer);
+  if (nikAbortController) {
+    nikAbortController.abort();
+    nikAbortController = null;
+  }
 
   document.getElementById('btnResetNik').classList.add('hidden');
   setNikFeedback("waiting", "Masukkan 16 digit angka e-KTP resmi untuk verifikasi sistem database.");
@@ -874,6 +911,11 @@ function handleNikInput(input) {
   if (nik.length < 16) {
     isNikVerified = false;
     lastCheckedNik = "";
+    clearTimeout(nikDebounceTimer);
+    if (nikAbortController) {
+      nikAbortController.abort();
+      nikAbortController = null;
+    }
     setSubsequentFormLock(true);
     lockCvAndSubmit("waiting");
     setNikFeedback("waiting", "Masukkan 16 digit angka e-KTP resmi (" + nik.length + "/16 digit)");
@@ -884,7 +926,8 @@ function handleNikInput(input) {
     const algCheck = validateNikStructure(nik, usiaVal, genderVal);
     if (!algCheck.valid) {
       isNikVerified = false;
-      lastCheckedNik = nik;
+      lastCheckedNik = ""; // Jangan simpan agar perbaikan usia/gender memicu ulang verifikasi
+      clearTimeout(nikDebounceTimer);
       setSubsequentFormLock(true);
       setNikFeedback("invalid_structure", "Format NIK tidak valid: " + algCheck.reason);
       lockCvAndSubmit("blocked");
@@ -901,6 +944,12 @@ function handleNikInput(input) {
 }
 
 function verifyNikRealtime(nik) {
+  if (nikAbortController) {
+    nikAbortController.abort();
+  }
+  nikAbortController = new AbortController();
+  const currentSignal = nikAbortController.signal;
+
   lastCheckedNik = nik;
   setNikFeedback("loading", "Memverifikasi NIK di database KTC");
   setSubsequentFormLock(true);
@@ -908,25 +957,20 @@ function verifyNikRealtime(nik) {
 
   const checkUrl = SCRIPT_URL + "?action=checkNik&nik=" + encodeURIComponent(nik);
 
-  fetch(checkUrl, {
-    method: 'GET',
-    redirect: 'follow',
-    headers: {
-      'Accept': 'application/json'
-    }
-  })
-  .then(async res => {
-    const rawText = await res.text();
-    try {
-      return JSON.parse(rawText);
-    } catch (parseErr) {
-      if (rawText.trim().startsWith('<') || rawText.includes('<!DOCTYPE')) {
-        throw new Error("Akses Google Apps Script tertolak / membutuhkan login. Pastikan setelan deployment 'Who has access' adalah 'Anyone'.");
-      }
-      throw new Error("Format respons server tidak valid: " + parseErr.message);
-    }
-  })
+  fetchJsonWithTimeout(
+    checkUrl,
+    {
+      method: 'GET',
+      redirect: 'follow',
+      headers: { 'Accept': 'application/json' }
+    },
+    15000,
+    currentSignal
+  )
   .then(res => {
+    const currentInputNik = (document.getElementById('ktpInput')?.value || "").trim();
+    if (currentInputNik !== nik) return;
+
     if (res.status === "clear") {
       isNikVerified = true;
       setNikFeedback("clear", res.message || "Struktur NIK sah dan memenuhi kualifikasi seleksi.");
@@ -949,6 +993,7 @@ function verifyNikRealtime(nik) {
       lockCvAndSubmit("blocked");
     } else {
       isNikVerified = false;
+      lastCheckedNik = "";
       setSubsequentFormLock(true);
       setNikFeedback("error", res.message || "Gagal verifikasi NIK. Periksa kembali data Anda.");
       lockCvAndSubmit("blocked");
@@ -956,8 +1001,14 @@ function verifyNikRealtime(nik) {
     calculateFormProgress();
   })
   .catch(err => {
+    if (err.name === "AbortError" && currentSignal.aborted) return;
+
+    const currentInputNik = (document.getElementById('ktpInput')?.value || "").trim();
+    if (currentInputNik !== nik) return;
+
     console.error("Gagal menghubungi server verifikasi:", err);
     isNikVerified = false;
+    lastCheckedNik = "";
     setSubsequentFormLock(true);
     
     let pesanUser = "";
@@ -966,6 +1017,8 @@ function verifyNikRealtime(nik) {
         <div class="font-bold text-rose-700 flex items-center gap-1.5"><i class="fa-solid fa-lock"></i> Pengaturan Deployment Google Apps Script Belum Terbuka</div>
         <p class="text-slate-600">Akses Google Script tertolak karena butuh izin login. Buka Google Sheets &gt; Extensions &gt; Apps Script &gt; <strong>Deploy</strong> &gt; <strong>Manage deployments</strong>, lalu pastikan <strong>Who has access: Anyone</strong> (bukan Only myself).</p>
       </div>`;
+    } else if (err.name === "AbortError" || (err.message && err.message.includes("timeout"))) {
+      pesanUser = "Koneksi ke server verifikasi melebihi batas waktu. Periksa jaringan internet Anda lalu coba kembali.";
     } else {
       pesanUser = `Gagal memverifikasi ke database pusat (${err.message}). Pastikan koneksi internet stabil.`;
     }
@@ -1123,8 +1176,8 @@ function handleFileSelected(files) {
   if (files && files.length > 0) {
     const file = files[0];
 
-    const allowedExtensions = /(\.pdf|\.doc|\.docx)$/i;
-    if (!allowedExtensions.exec(file.name)) {
+    const allowedExtensions = /(\.pdf|\.docx)$/i;
+    if (!allowedExtensions.test(file.name)) {
       showNotification("Hanya berkas format PDF atau DOCX yang diperbolehkan!", "error");
       removeSelectedFile();
       return;
@@ -1136,22 +1189,32 @@ function handleFileSelected(files) {
       return;
     }
 
+    const isDocx = /\.docx$/i.test(file.name);
+    fileBase64Data = null;
     fileNameData = file.name;
-    fileTypeData = file.type || "application/pdf";
+    fileTypeData = file.type || (isDocx
+      ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+      : "application/pdf");
 
     const sizeInMb = (file.size / (1024 * 1024)).toFixed(2);
     document.getElementById('selectedFileName').textContent = file.name;
-    document.getElementById('selectedFileSize').textContent = `Ukuran: ${sizeInMb} MB &bull; Berkas siap diunggah`;
+    document.getElementById('selectedFileSize').textContent = `Ukuran: ${sizeInMb} MB • Sedang membaca berkas...`;
 
     document.getElementById('dropZoneIdle').classList.add('hidden');
     document.getElementById('dropZoneActive').classList.remove('hidden');
     document.getElementById('dropZoneActive').classList.add('flex');
+    updateSubmitButtonState();
 
     const reader = new FileReader();
     reader.onload = function(e) {
       fileBase64Data = e.target.result.split(',')[1];
+      document.getElementById('selectedFileSize').textContent = `Ukuran: ${sizeInMb} MB • Berkas siap diunggah`;
       calculateFormProgress();
       updateSubmitButtonState();
+    };
+    reader.onerror = function() {
+      showNotification("Gagal membaca berkas dari perangkat. Silakan pilih ulang berkas Anda.", "error");
+      removeSelectedFile();
     };
     reader.readAsDataURL(file);
   }
@@ -1205,7 +1268,7 @@ function calculateFormProgress() {
     getVal('namaInput'),
     getVal('genderInput'),
     getVal('usiaInput'),
-    getVal('ktpInput'),
+    isNikVerified ? getVal('ktpInput') : "",
     getVal('waInput'),
     getVal('pendidikanInput'),
     getVal('agamaInput'),
@@ -1283,6 +1346,47 @@ function showNotification(msg, type) {
   alertBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
+// ================= PENGATURAN CHECKBOX SIM SALING EKSKLUSIF =================
+function initSimCheckboxBehavior() {
+  const simBoxes = document.querySelectorAll('input[name="sim[]"]');
+  const noSimValue = "Tidak Memiliki SIM";
+
+  simBoxes.forEach(box => {
+    box.addEventListener('change', () => {
+      if (box.checked) {
+        if (box.value === noSimValue) {
+          simBoxes.forEach(other => {
+            if (other !== box) other.checked = false;
+          });
+        } else {
+          simBoxes.forEach(other => {
+            if (other.value === noSimValue) other.checked = false;
+          });
+        }
+      }
+      calculateFormProgress();
+    });
+  });
+}
+
+// ================= RESET STATE FORMULIR SETELAH PENGIRIMAN BERHASIL =================
+function resetFormAfterSubmit(formElement) {
+  formElement.reset();
+  removeSelectedFile();
+  isNikVerified = false;
+  lastCheckedNik = "";
+  clearTimeout(nikDebounceTimer);
+
+  const btnResetNik = document.getElementById('btnResetNik');
+  if (btnResetNik) btnResetNik.classList.add('hidden');
+
+  setSubsequentFormLock(true);
+  checkNikInputAvailability();
+  lockCvAndSubmit("waiting");
+  setNikFeedback("waiting", "Masukkan 16 digit angka e-KTP resmi untuk verifikasi sistem database.");
+  calculateFormProgress();
+}
+
 // ================= HANDLER SUBMIT FORMULIR KE BACKEND =================
 const formElement = document.getElementById('recruitmentForm');
 if (formElement) {
@@ -1296,6 +1400,13 @@ if (formElement) {
 
     if (!isNikVerified) {
       showNotification("NIK Anda belum memenuhi syarat atau belum lolos verifikasi sistem database.", "error");
+      return;
+    }
+
+    const formattedWa = formatWhatsAppNumber(document.getElementById('waInput').value);
+    if (!/^08\d{8,13}$/.test(formattedWa)) {
+      showNotification("Nomor WhatsApp tidak valid. Masukkan 10–15 digit nomor aktif Indonesia (contoh: 081234567890).", "error");
+      document.getElementById('waInput').focus();
       return;
     }
 
@@ -1314,97 +1425,72 @@ if (formElement) {
     submitBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin text-lg"></i> <span>Mengirimkan Berkas Lamaran...</span>';
 
     const simChecked = [];
-    const simBoxes = document.querySelectorAll('input[name="sim[]"]:checked');
-    simBoxes.forEach(cb => simChecked.push(cb.value));
+    document.querySelectorAll('input[name="sim[]"]:checked').forEach(cb => simChecked.push(cb.value));
 
     const payload = {
       posisi: document.getElementById('posisiSelect').value,
-      nama: document.getElementById('namaInput').value,
-      ktp: document.getElementById('ktpInput').value,
-      whatsapp: formatWhatsAppNumber(document.getElementById('waInput').value),
+      nama: document.getElementById('namaInput').value.trim(),
+      ktp: document.getElementById('ktpInput').value.trim(),
+      whatsapp: formattedWa,
       usia: document.getElementById('usiaInput').value,
       gender: document.getElementById('genderInput').value,
       pendidikan: document.getElementById('pendidikanInput').value,
       agama: document.getElementById('agamaInput').value,
       golDarah: document.getElementById('golDarahInput').value,
       wilayah: document.getElementById('wilayahInput').value,
-      kota: document.getElementById('kotaInput').value,
+      kota: document.getElementById('kotaInput').value.trim(),
       tinggiBadan: document.getElementById('tinggiBadanInput').value || "-",
       beratBadan: document.getElementById('beratBadanInput').value || "-",
       statusPernikahan: document.getElementById('statusNikahInput').value || "-",
       pengalaman: document.getElementById('pengalamanInput').value,
-      pengalamanSingkat: document.getElementById('pengalamanSingkatInput').value || "-",
+      pengalamanSingkat: document.getElementById('pengalamanSingkatInput').value.trim() || "-",
       statusKerja: document.getElementById('statusKerjaInput').value || "-",
       kesiapanRoster: document.getElementById('komitmenRosterCheck').checked ? "Bersedia & Berkomitmen Penuh (Sistem Roster Site)" : "Tidak Bersedia",
       noticePeriod: document.getElementById('noticePeriodInput').value || "-",
       ekspektasiGaji: document.getElementById('gajiInput').value || "-",
-      sertifikasi: document.getElementById('sertifikasiInput').value || "-",
+      sertifikasi: document.getElementById('sertifikasiInput').value.trim() || "-",
       sim: simChecked.length > 0 ? simChecked.join(", ") : "Tidak Ada",
       fileName: fileNameData,
       fileType: fileTypeData,
       fileBase64: fileBase64Data
     };
 
-    fetch(SCRIPT_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(payload),
-      redirect: 'follow'
-    })
-    .then(async response => {
-      const rawText = await response.text();
-      try {
-        return JSON.parse(rawText);
-      } catch (e) {
-        if (rawText.trim().startsWith('<') || rawText.includes('<!DOCTYPE')) {
-          throw new Error("Akses Web App tertolak. Pastikan deploy Apps Script disetel 'Who has access: Anyone'.");
-        }
-        throw new Error("Respons server bukan JSON valid: " + e.message);
-      }
-    })
+    fetchJsonWithTimeout(
+      SCRIPT_URL,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload),
+        redirect: 'follow'
+      },
+      45000
+    )
     .then(result => {
-      submitBtn.disabled = false;
-      submitBtn.innerHTML = '<span>KIRIM LAMARAN RESMI SEKARANG</span> <i class="fa-solid fa-paper-plane text-lg"></i>';
-
       if (result.status === 'success') {
         showNotification("Lamaran berhasil dikirim.", 'success');
-        formElement.reset();
-        removeSelectedFile();
-        isNikVerified = false;
-        lastCheckedNik = "";
-        
-        // Kunci kembali seluruh formulir lanjutan dan input NIK ke status awal
-        setSubsequentFormLock(true);
-        checkNikInputAvailability();
-
-        lockCvAndSubmit("waiting");
-        setNikFeedback("waiting", "Masukkan 16 digit angka e-KTP resmi untuk verifikasi sistem database.");
-        calculateFormProgress();
+        resetFormAfterSubmit(formElement);
       } else if (result.status === 'blacklist') {
         showNotification(result.message || "Mohon maaf, berkas lamaran tidak dapat diproses karena profil NIK belum memenuhi kualifikasi kebijakan internal perusahaan.", 'error');
+        isNikVerified = false;
+        setSubsequentFormLock(true);
         lockCvAndSubmit("blocked");
       } else if (result.status === 'in_process') {
         showNotification(result.message || "NIK Anda masih dalam tahap seleksi (belum melewati masa tunggu 6 bulan).", 'duplicate');
+        isNikVerified = false;
+        setSubsequentFormLock(true);
         lockCvAndSubmit("blocked");
       } else {
         showNotification("Kendala pengiriman: " + (result.message || "Gagal memproses data."), 'error');
+        updateSubmitButtonState();
       }
     })
     .catch(err => {
-      submitBtn.disabled = false;
-      submitBtn.innerHTML = '<span>KIRIM LAMARAN RESMI SEKARANG</span> <i class="fa-solid fa-paper-plane text-lg"></i>';
-      showNotification("Lamaran berhasil dicatat.", "success");
-      
-      // Tetap kunci formulir kembali saat penanganan respon
-      formElement.reset();
-      removeSelectedFile();
-      isNikVerified = false;
-      lastCheckedNik = "";
-      setSubsequentFormLock(true);
-      checkNikInputAvailability();
-      lockCvAndSubmit("waiting");
-      setNikFeedback("waiting", "Masukkan 16 digit angka e-KTP resmi untuk verifikasi sistem database.");
-      calculateFormProgress();
+      console.error("Gagal mengirim lamaran:", err);
+      const errorMsg = (err.name === "AbortError" || (err.message && err.message.includes("timeout")))
+        ? "Koneksi ke server melebihi batas waktu. Periksa jaringan internet Anda dan silakan klik kirim ulang."
+        : "Gagal mengirim lamaran (" + (err.message || "gangguan jaringan") + "). Data Anda masih tersimpan di formulir, silakan coba lagi.";
+      showNotification(errorMsg, "error");
+      updateSubmitButtonState();
     });
   });
 }
@@ -1421,6 +1507,7 @@ window.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  initSimCheckboxBehavior();
   checkNikInputAvailability();
   setSubsequentFormLock(true);
   calculateFormProgress();

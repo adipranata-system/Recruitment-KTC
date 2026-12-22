@@ -1064,7 +1064,7 @@
           </div>
 
           <!-- Status Feedback Verifikasi NIK Realtime -->
-          <div id="nikFeedback" class="text-[11px] font-medium text-slate-500 pt-1">
+          <div id="nikFeedback" aria-live="polite" class="text-[11px] font-medium text-slate-500 pt-1">
             Pilih Jenis Kelamin dan isi Usia terlebih dahulu untuk membuka kolom input NIK.
           </div>
         </div>
@@ -1105,7 +1105,7 @@
                   <span class="absolute left-0 inset-y-0 px-3.5 bg-slate-100 border-r border-slate-300 rounded-l-xl text-slate-600 font-bold text-xs flex items-center justify-center select-none">
                     <i class="fa-brands fa-whatsapp text-emerald-600 text-base"></i>
                   </span>
-                  <input type="tel" id="waInput" required disabled oninput="handleWaInput(this)" placeholder="Contoh: 081234567890" class="input-focus-ring w-full pl-14 pr-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm transition">
+                  <input type="tel" id="waInput" inputmode="numeric" minlength="10" maxlength="15" required disabled oninput="handleWaInput(this)" placeholder="Contoh: 081234567890" class="input-focus-ring w-full pl-14 pr-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm transition">
                 </div>
                 <p class="text-[11px] text-slate-500 mt-1"><i class="fa-solid fa-circle-info text-amber-500"></i> Nomor aktif panggilan & tes.</p>
               </div>
@@ -1351,7 +1351,7 @@
             </div>
             
             <div id="dropZone" class="group relative flex flex-col items-center justify-center p-8 border-2 border-slate-300 border-dashed rounded-3xl bg-slate-100 opacity-60 pointer-events-none transition-all cursor-not-allowed text-center">
-              <input id="file-upload" name="file-upload" type="file" required accept=".pdf,.doc,.docx" disabled class="sr-only" onchange="handleFileSelected(this.files)">
+              <input id="file-upload" name="file-upload" type="file" required accept=".pdf,.docx" disabled class="sr-only" onchange="handleFileSelected(this.files)">
               
               <div id="dropZoneIdle" class="space-y-3 pointer-events-none">
                 <div id="dropZoneIconBox" class="w-16 h-16 mx-auto rounded-2xl bg-slate-200 text-slate-500 flex items-center justify-center text-3xl shadow-xs transition">
@@ -1415,7 +1415,7 @@
         </div>
 
         <!-- ================= KOTAK PESAN NOTIFIKASI INDEPENDEN (DI LUAR AREA TERKUNCI) ================= -->
-        <div id="formAlert" class="hidden mt-6 p-5 rounded-2xl text-sm font-semibold transition-all duration-300 shadow-md"></div>
+        <div id="formAlert" aria-live="polite" class="hidden mt-6 p-5 rounded-2xl text-sm font-semibold transition-all duration-300 shadow-md"></div>
 
       </form>
     </section>
@@ -1494,6 +1494,6 @@
   </button>
 
   <!-- Logika Aplikasi Eksternal (RMS v3.0 • AP Systems) -->
-  <script src="app.js?v=3.6"></script>
+  <script src="app.js?v=3.7"></script>
 </body>
 </html>
