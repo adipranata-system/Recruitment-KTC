@@ -3,7 +3,7 @@
  * RMS v3.0 (RECRUITMENT MANAGEMENT SYSTEM) — E-RECRUITMENT PORTAL MODULE
  * Ecosystem : AP Systems (Adi Pranata Systems)
  * Author    : Adi Pranata
- * Version   : 3.8.0
+ * Version   : 3.9.0
  * ============================================================================
  * Modul ini menangani:
  * 1. Katalog & rincian kualifikasi posisi aktif ("GA - Electrician") + arsip posisi.
@@ -12,10 +12,28 @@
  * 4. Algoritma validasi struktur 16 digit NIK (Lapis 1 - Client-Side).
  * 5. Verifikasi database real-time & penguncian formulir bertahap (Gate Lock).
  * 6. Manajemen unggah berkas dokumen PDF/DOCX (Drag & Drop, Maks. 10 MB).
- * 7. Pengiriman data terstruktur ke backend Google Apps Script.
+ * 7. Pengiriman data terstruktur ke server backend pusat.
  */
 
-const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyt2wxM1hylQ-WFBXXjn2Mqk8iVbG0zspK6Vb4VSzRJ7DnmQ7vC97CH6WI4qI0rzksjqw/exec";
+const API_ENDPOINT = "https://script.google.com/macros/s/AKfycbyt2wxM1hylQ-WFBXXjn2Mqk8iVbG0zspK6Vb4VSzRJ7DnmQ7vC97CH6WI4qI0rzksjqw/exec";
+
+function escapeHtml(str) {
+  if (str === null || str === undefined) return "";
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function sanitizeCellText(str) {
+  const cleaned = String(str || "").trim();
+  if (/^[=+\-@]/.test(cleaned)) {
+    return "'" + cleaned;
+  }
+  return cleaned;
+}
 
 // Pengaturan Batas Waktu Terakhir Pendaftaran (22 Desember 2026 Pukul 23:59:59)
 const APPLICATION_DEADLINE_TEXT = "22 Desember 2026";
@@ -715,7 +733,7 @@ async function fetchJsonWithTimeout(url, options = {}, timeoutMs = 15000, extern
       return JSON.parse(rawText);
     } catch (parseErr) {
       if (rawText.trim().startsWith('<') || rawText.includes('<!DOCTYPE')) {
-        throw new Error("Akses Google Apps Script tertolak / membutuhkan login. Pastikan setelan deployment 'Who has access' adalah 'Anyone'.");
+        throw new Error("Layanan verifikasi sedang mengalami kendala akses. Silakan coba beberapa saat lagi.");
       }
       throw new Error("Format respons server tidak valid: " + parseErr.message);
     }
@@ -955,7 +973,7 @@ function verifyNikRealtime(nik) {
   setSubsequentFormLock(true);
   lockCvAndSubmit("loading");
 
-  const checkUrl = SCRIPT_URL + "?action=checkNik&nik=" + encodeURIComponent(nik);
+  const checkUrl = API_ENDPOINT + "?action=checkNik&nik=" + encodeURIComponent(nik);
 
   fetchJsonWithTimeout(
     checkUrl,
@@ -1012,18 +1030,13 @@ function verifyNikRealtime(nik) {
     setSubsequentFormLock(true);
     
     let pesanUser = "";
-    if (err.message && err.message.includes("Who has access")) {
-      pesanUser = `<div class="space-y-1">
-        <div class="font-bold text-rose-700 flex items-center gap-1.5"><i class="fa-solid fa-lock"></i> Pengaturan Deployment Google Apps Script Belum Terbuka</div>
-        <p class="text-slate-600">Akses Google Script tertolak karena butuh izin login. Buka Google Sheets &gt; Extensions &gt; Apps Script &gt; <strong>Deploy</strong> &gt; <strong>Manage deployments</strong>, lalu pastikan <strong>Who has access: Anyone</strong> (bukan Only myself).</p>
-      </div>`;
-    } else if (err.name === "AbortError" || (err.message && err.message.includes("timeout"))) {
+    if (err.name === "AbortError" || (err.message && err.message.includes("timeout"))) {
       pesanUser = "Koneksi ke server verifikasi melebihi batas waktu. Periksa jaringan internet Anda lalu coba kembali.";
     } else {
-      pesanUser = `Gagal memverifikasi ke database pusat (${err.message}). Pastikan koneksi internet stabil.`;
+      pesanUser = "Gagal memverifikasi ke database pusat. Pastikan koneksi internet stabil dan coba beberapa saat lagi.";
     }
     
-    setNikFeedback("error_html", pesanUser);
+    setNikFeedback("error", pesanUser);
     lockCvAndSubmit("blocked");
     calculateFormProgress();
   });
@@ -1033,38 +1046,39 @@ function setNikFeedback(status, msg) {
   const iconEl = document.getElementById('nikStatusIcon');
   const textEl = document.getElementById('nikFeedback');
   const inputEl = document.getElementById('ktpInput');
+  const safeMsg = escapeHtml(msg);
 
   inputEl.classList.remove('border-red-500', 'border-emerald-500', 'border-amber-500', 'border-slate-300', 'border-rose-400');
 
   if (status === "loading") {
     iconEl.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin text-amber-500 text-sm"></i>';
     textEl.className = "text-[11px] mt-1.5 font-semibold text-amber-600 flex items-center gap-1.5";
-    textEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> ' + msg;
+    textEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> ' + safeMsg;
     inputEl.classList.add('border-amber-500');
   } else if (status === "clear") {
     iconEl.innerHTML = '<i class="fa-solid fa-circle-check text-emerald-600 text-base"></i>';
     textEl.className = "text-[11px] mt-1.5 font-bold text-emerald-600 flex items-center gap-1.5";
-    textEl.innerHTML = '<i class="fa-solid fa-circle-check"></i> ' + msg;
+    textEl.innerHTML = '<i class="fa-solid fa-circle-check"></i> ' + safeMsg;
     inputEl.classList.add('border-emerald-500');
   } else if (status === "invalid_structure") {
     iconEl.innerHTML = '<i class="fa-solid fa-circle-xmark text-rose-600 text-base"></i>';
     textEl.className = "text-[11px] mt-2 font-medium text-slate-700 bg-rose-50/90 p-3 rounded-xl border border-rose-200/80 shadow-xs space-y-1";
-    textEl.innerHTML = '<div class="flex items-center gap-1.5 text-rose-700 font-bold text-xs"><i class="fa-solid fa-shield-halved"></i> Validasi Struktur NIK Tidak Sesuai</div><p class="leading-relaxed text-slate-600">' + msg + '</p>';
+    textEl.innerHTML = '<div class="flex items-center gap-1.5 text-rose-700 font-bold text-xs"><i class="fa-solid fa-shield-halved"></i> Validasi Struktur NIK Tidak Sesuai</div><p class="leading-relaxed text-slate-600">' + safeMsg + '</p>';
     inputEl.classList.add('border-rose-400');
   } else if (status === "blacklist") {
     iconEl.innerHTML = '<i class="fa-solid fa-circle-exclamation text-rose-600 text-base"></i>';
     textEl.className = "text-[11px] mt-2 font-medium text-slate-700 bg-rose-50/90 p-3 rounded-xl border border-rose-200/80 shadow-xs space-y-1";
-    textEl.innerHTML = '<div class="flex items-center gap-1.5 text-rose-700 font-bold text-xs"><i class="fa-solid fa-triangle-exclamation"></i> Pemberitahuan Verifikasi Administratif</div><p class="leading-relaxed text-slate-600">' + msg + '</p>';
+    textEl.innerHTML = '<div class="flex items-center gap-1.5 text-rose-700 font-bold text-xs"><i class="fa-solid fa-triangle-exclamation"></i> Pemberitahuan Verifikasi Administratif</div><p class="leading-relaxed text-slate-600">' + safeMsg + '</p>';
     inputEl.classList.add('border-rose-400');
   } else if (status === "in_process") {
     iconEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation text-amber-600 text-base"></i>';
     textEl.className = "text-[11px] mt-2 font-medium text-slate-700 bg-amber-50/90 p-3 rounded-xl border border-amber-200/80 shadow-xs space-y-1";
-    textEl.innerHTML = '<div class="flex items-center gap-1.5 text-amber-800 font-bold text-xs"><i class="fa-solid fa-clock-rotate-left"></i> Status Lamaran Masih Aktif</div><p class="leading-relaxed text-slate-600">' + msg + '</p>';
+    textEl.innerHTML = '<div class="flex items-center gap-1.5 text-amber-800 font-bold text-xs"><i class="fa-solid fa-clock-rotate-left"></i> Status Lamaran Masih Aktif</div><p class="leading-relaxed text-slate-600">' + safeMsg + '</p>';
     inputEl.classList.add('border-amber-500');
-  } else if (status === "error_html") {
+  } else if (status === "error") {
     iconEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation text-rose-500 text-base"></i>';
-    textEl.className = "text-[11px] mt-2 p-3 bg-rose-50 border border-rose-200 rounded-xl";
-    textEl.innerHTML = msg;
+    textEl.className = "text-[11px] mt-2 p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 font-medium";
+    textEl.textContent = msg;
     inputEl.classList.add('border-rose-400');
   } else {
     iconEl.innerHTML = '<i class="fa-solid fa-id-card text-slate-400"></i>';
@@ -1207,7 +1221,18 @@ function handleFileSelected(files) {
 
     const reader = new FileReader();
     reader.onload = function(e) {
-      fileBase64Data = e.target.result.split(',')[1];
+      const base64Content = (e.target.result || "").split(',')[1] || "";
+      const isValidHeader = isDocx
+        ? base64Content.startsWith("UEsDB")
+        : base64Content.startsWith("JVBERi0");
+
+      if (!isValidHeader) {
+        showNotification("Isi berkas tidak sesuai format PDF atau DOCX yang valid.", "error");
+        removeSelectedFile();
+        return;
+      }
+
+      fileBase64Data = base64Content;
       document.getElementById('selectedFileSize').textContent = `Ukuran: ${sizeInMb} MB • Berkas siap diunggah`;
       calculateFormProgress();
       updateSubmitButtonState();
@@ -1304,6 +1329,7 @@ function calculateFormProgress() {
 function showNotification(msg, type) {
   const alertBox = document.getElementById('formAlert');
   if (!alertBox) return;
+  const safeMsg = escapeHtml(msg);
 
   alertBox.classList.remove('hidden', 'bg-emerald-50', 'text-emerald-950', 'border-emerald-500', 'bg-red-50', 'text-rose-950', 'border-rose-500', 'bg-amber-50', 'text-amber-950', 'border-amber-500');
   
@@ -1315,7 +1341,7 @@ function showNotification(msg, type) {
       </div>
       <div class="space-y-0.5">
         <p class="text-xs uppercase tracking-wider font-black text-emerald-700">Pemberitahuan Sistem</p>
-        <p class="text-sm font-black text-slate-900">${msg}</p>
+        <p class="text-sm font-black text-slate-900">${safeMsg}</p>
       </div>
     `;
   } else if (type === 'duplicate') {
@@ -1326,7 +1352,7 @@ function showNotification(msg, type) {
       </div>
       <div class="space-y-0.5">
         <p class="text-xs uppercase tracking-wider font-black text-amber-800">Status Pengajuan</p>
-        <p class="text-sm font-black text-slate-900">${msg}</p>
+        <p class="text-sm font-black text-slate-900">${safeMsg}</p>
       </div>
     `;
   } else {
@@ -1337,7 +1363,7 @@ function showNotification(msg, type) {
       </div>
       <div class="space-y-0.5">
         <p class="text-xs uppercase tracking-wider font-black text-rose-700">Gagal Mengirimkan</p>
-        <p class="text-sm font-black text-slate-900">${msg}</p>
+        <p class="text-sm font-black text-slate-900">${safeMsg}</p>
       </div>
     `;
   }
@@ -1427,7 +1453,7 @@ if (formElement) {
 
     const payload = {
       posisi: document.getElementById('posisiSelect').value,
-      nama: document.getElementById('namaInput').value.trim(),
+      nama: sanitizeCellText(document.getElementById('namaInput').value),
       ktp: document.getElementById('ktpInput').value.trim(),
       whatsapp: formattedWa,
       usia: document.getElementById('usiaInput').value,
@@ -1436,17 +1462,17 @@ if (formElement) {
       agama: document.getElementById('agamaInput').value,
       golDarah: document.getElementById('golDarahInput').value,
       wilayah: document.getElementById('wilayahInput').value,
-      kota: document.getElementById('kotaInput').value.trim(),
+      kota: sanitizeCellText(document.getElementById('kotaInput').value),
       tinggiBadan: document.getElementById('tinggiBadanInput').value || "-",
       beratBadan: document.getElementById('beratBadanInput').value || "-",
       statusPernikahan: document.getElementById('statusNikahInput').value || "-",
       pengalaman: document.getElementById('pengalamanInput').value,
-      pengalamanSingkat: document.getElementById('pengalamanSingkatInput').value.trim() || "-",
+      pengalamanSingkat: sanitizeCellText(document.getElementById('pengalamanSingkatInput').value) || "-",
       statusKerja: document.getElementById('statusKerjaInput').value || "-",
       kesiapanRoster: document.getElementById('komitmenRosterCheck').checked ? "Bersedia & Berkomitmen Penuh (Sistem Roster Site)" : "Tidak Bersedia",
       noticePeriod: document.getElementById('noticePeriodInput').value || "-",
       ekspektasiGaji: document.getElementById('gajiInput').value || "-",
-      sertifikasi: document.getElementById('sertifikasiInput').value.trim() || "-",
+      sertifikasi: sanitizeCellText(document.getElementById('sertifikasiInput').value) || "-",
       sim: simChecked.length > 0 ? simChecked.join(", ") : "Tidak Ada",
       fileName: fileNameData,
       fileType: fileTypeData,
@@ -1454,7 +1480,7 @@ if (formElement) {
     };
 
     fetchJsonWithTimeout(
-      SCRIPT_URL,
+      API_ENDPOINT,
       {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
