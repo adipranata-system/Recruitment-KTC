@@ -115,7 +115,7 @@
 <body class="text-slate-800 antialiased min-h-screen flex flex-col justify-between selection:bg-amber-500 selection:text-slate-950">
 
   <!-- Header Perusahaan -->
-  <header class="bg-coal-950 border-b-4 border-amber-500 text-white shadow-xl sticky top-0 z-40">
+  <header class="bg-coal-950 border-b-4 border-amber-500 text-white shadow-xl md:sticky md:top-0 z-40">
     <div class="max-w-7xl mx-auto px-4 py-3 sm:px-6 lg:px-8 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
       <div class="flex items-center gap-3.5">
         <!-- Logo Perusahaan -->
@@ -134,11 +134,11 @@
         </div>
       </div>
       
-      <div class="flex items-center flex-wrap gap-2.5">
-        <a href="#formLamar" class="px-4 py-2 rounded-xl text-xs font-black bg-amber-500 hover:bg-amber-400 text-slate-950 transition flex items-center gap-2 shadow-sm">
+      <div class="flex items-center flex-wrap gap-2">
+        <a href="#formLamar" class="px-3.5 sm:px-4 py-2 rounded-xl text-xs font-black bg-amber-500 hover:bg-amber-400 text-slate-950 transition flex items-center gap-2 shadow-sm whitespace-nowrap">
           <i class="fa-solid fa-file-signature"></i> Isi Formulir Lamaran
         </a>
-        <div class="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+        <div class="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 whitespace-nowrap">
           <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> 1 Posisi Siap Dilamar
         </div>
       </div>
@@ -148,7 +148,7 @@
   <!-- Banner Keaslian & Anti Pungli -->
   <div class="bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 text-slate-950 text-xs sm:text-sm font-bold py-2 px-4 shadow-sm">
     <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-center gap-2 text-center">
-      <span class="inline-flex items-center gap-1.5 bg-black/15 px-2.5 py-0.5 rounded-full text-xs font-black">
+      <span class="inline-flex items-center gap-1.5 bg-black/15 px-2.5 py-0.5 rounded-full text-xs font-black whitespace-nowrap shrink-0">
         <i class="fa-solid fa-shield-halved"></i> BEBAS BIAYA (100% GRATIS)
       </span>
       <span>Proses seleksi PT KTC tidak pernah memungut biaya apa pun &bull; Penempatan Kerja: <strong>Muara Teweh, Barito Utara, Kalimantan Tengah</strong> &bull; Batas Akhir: <strong>22 Desember 2026</strong>.</span>
@@ -168,7 +168,7 @@
       </div>
 
       <!-- Quick Metrics Cards -->
-      <div class="grid grid-cols-3 gap-3 w-full lg:w-auto">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full lg:w-auto">
         <div class="bg-coal-900/90 backdrop-blur border border-slate-700/80 p-4 rounded-2xl text-center shadow-lg">
           <div class="text-amber-400 text-2xl sm:text-3xl font-black">1</div>
           <div class="text-[11px] text-slate-300 font-semibold mt-0.5">Posisi Tersedia</div>
@@ -899,7 +899,7 @@
             <div class="inline-flex items-center gap-2 text-xs font-black px-3.5 py-1 rounded-full bg-amber-500 text-slate-950 uppercase tracking-wider">
               <i class="fa-solid fa-bolt"></i> Formulir Rekrutmen Online
             </div>
-            <div class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40">
+            <div class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40 whitespace-nowrap">
               <i class="fa-regular fa-calendar-check"></i> Batas Waktu Terakhir: 22 Desember 2026
             </div>
           </div>
@@ -927,7 +927,7 @@
         <div class="p-5 sm:p-6 bg-white rounded-2xl border-2 border-slate-200 shadow-xs">
           <div class="flex items-center justify-between mb-3">
             <div class="flex items-center gap-2">
-              <span class="w-7 h-7 rounded-lg bg-coal-900 text-amber-400 flex items-center justify-center text-xs font-black">
+              <span class="w-7 h-7 rounded-lg bg-coal-900 text-amber-400 flex items-center justify-center text-xs font-black shrink-0">
                 <i class="fa-solid fa-briefcase"></i>
               </span>
               <div>
@@ -990,7 +990,7 @@
         <div class="p-5 sm:p-6 bg-amber-50/40 rounded-2xl border-2 border-amber-300/80 shadow-xs space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-amber-200">
             <div class="flex items-center gap-2">
-              <span class="w-7 h-7 rounded-lg bg-amber-500 text-slate-950 flex items-center justify-center text-xs font-black">
+              <span class="w-7 h-7 rounded-lg bg-amber-500 text-slate-950 flex items-center justify-center text-xs font-black shrink-0">
                 <i class="fa-solid fa-id-card"></i>
               </span>
               <div>
@@ -1049,7 +1049,7 @@
                 </span>
               </div>
               <div class="relative flex items-center">
-                <input type="tel" id="ktpInput" inputmode="numeric" pattern="[0-9]{16}" maxlength="16" required disabled oninput="handleNikInput(this)" placeholder="Pilih Gender & Usia dulu" class="input-focus-ring w-full px-3.5 py-2.5 bg-slate-100 border border-slate-300 rounded-xl text-sm transition pr-12 cursor-not-allowed opacity-75">
+                <input type="tel" id="ktpInput" inputmode="numeric" pattern="[0-9]{16}" maxlength="16" required disabled oninput="handleNikInput(this)" placeholder="Isi Usia dulu" class="input-focus-ring w-full px-3.5 py-2.5 bg-slate-100 border border-slate-300 rounded-xl text-sm transition pr-12 cursor-not-allowed opacity-75">
                 
                 <div class="absolute right-2.5 flex items-center gap-1">
                   <button type="button" id="btnResetNik" onclick="clearNikInput()" title="Hapus NIK" class="hidden text-slate-400 hover:text-rose-600 focus:outline-none transition p-1 rounded-md">
@@ -1293,11 +1293,11 @@
 
           <!-- Upload Berkas CV dengan Visual Chip Checklist -->
           <div>
-            <div class="flex items-center justify-between mb-2">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
               <label class="block text-xs font-black text-slate-700 uppercase tracking-wider">
                 Unggah Berkas Lamaran & Dokumen Pendukung Lengkap (PDF / DOCX, Maks. 10 MB) <span class="text-red-500">*</span>
               </label>
-              <span id="cvLockStatusBadge" class="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-600">
+              <span id="cvLockStatusBadge" class="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-600 shrink-0 whitespace-nowrap">
                 <i class="fa-solid fa-lock mr-1"></i> Terkunci (Verifikasi NIK)
               </span>
             </div>
@@ -1429,7 +1429,7 @@
         <span id="modalCategoryBadge" class="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full bg-amber-500 text-slate-950"></span>
         <h3 id="modalJobTitle" class="text-lg font-black text-white mt-1"></h3>
       </div>
-      <button type="button" onclick="closeDetailModal()" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center transition">
+      <button type="button" onclick="closeDetailModal()" aria-label="Tutup detail kualifikasi" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center transition shrink-0">
         <i class="fa-solid fa-xmark text-lg"></i>
       </button>
     </div>
@@ -1462,7 +1462,7 @@
   </dialog>
 
   <!-- Footer Resmi -->
-  <footer class="bg-coal-950 text-slate-400 text-xs py-8 px-4 border-t border-slate-800 mt-14">
+  <footer class="bg-coal-950 text-slate-400 text-xs pt-8 pb-28 md:pb-24 px-4 border-t border-slate-800 mt-14">
     <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4 text-center md:text-left">
       <div>
         <p class="font-black text-white text-sm tracking-wide">PT KTC COAL MINING & ENERGY</p>
@@ -1489,11 +1489,11 @@
   </footer>
 
   <!-- Tombol Mengambang: Gulir ke Atas (Dinaikkan untuk Iframe Google Sites di Layar HP) -->
-  <button id="btnScrollToTop" type="button" onclick="scrollToTop()" title="Kembali ke atas" aria-label="Kembali ke atas" class="fixed bottom-20 right-6 z-50 w-11 h-11 rounded-2xl bg-coal-900/90 text-amber-400 border border-amber-500/30 shadow-2xl backdrop-blur flex items-center justify-center text-sm opacity-0 translate-y-6 pointer-events-none hover:bg-amber-500 hover:text-slate-950 hover:scale-105 active:scale-95 transition-all duration-300">
+  <button id="btnScrollToTop" type="button" onclick="scrollToTop()" title="Kembali ke atas" aria-label="Kembali ke atas" class="fixed bottom-20 right-6 z-50 w-11 h-11 rounded-2xl bg-amber-500 text-slate-950 border-2 border-white/80 shadow-2xl flex items-center justify-center text-sm opacity-0 translate-y-6 pointer-events-none hover:bg-amber-400 hover:scale-105 active:scale-95 transition-all duration-300">
     <i class="fa-solid fa-arrow-up"></i>
   </button>
 
   <!-- Logika Aplikasi Eksternal (RMS v3.0 • AP Systems) -->
-  <script src="app.js?v=3.7"></script>
+  <script src="app.js?v=3.8"></script>
 </body>
 </html>

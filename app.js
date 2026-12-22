@@ -3,7 +3,7 @@
  * RMS v3.0 (RECRUITMENT MANAGEMENT SYSTEM) — E-RECRUITMENT PORTAL MODULE
  * Ecosystem : AP Systems (Adi Pranata Systems)
  * Author    : Adi Pranata
- * Version   : 3.7.0
+ * Version   : 3.8.0
  * ============================================================================
  * Modul ini menangani:
  * 1. Katalog & rincian kualifikasi posisi aktif ("GA - Electrician") + arsip posisi.
@@ -755,7 +755,7 @@ function checkNikInputAvailability() {
     ktpInput.disabled = true;
     ktpInput.classList.add('cursor-not-allowed', 'opacity-75', 'bg-slate-100');
     ktpInput.classList.remove('bg-white');
-    ktpInput.placeholder = "Pilih Gender & Usia dulu";
+    ktpInput.placeholder = "Isi Usia dulu";
     
     if (nikBadge) {
       nikBadge.className = "text-[10px] font-extrabold text-slate-600 bg-slate-100 px-2 py-0.5 rounded border border-slate-200";
@@ -766,7 +766,7 @@ function checkNikInputAvailability() {
     
     if (!ktpInput.value) {
       feedbackEl.className = "text-[11px] font-medium text-slate-500 pt-1";
-      feedbackEl.innerHTML = '<i class="fa-solid fa-circle-info text-amber-500 mr-1"></i>Pilih Jenis Kelamin dan isi Usia (18–65 tahun) terlebih dahulu untuk membuka kolom NIK.';
+      feedbackEl.innerHTML = '<i class="fa-solid fa-circle-info text-amber-500 mr-1"></i>Isi Usia (18–65 tahun, khusus posisi GA - Electrician: 25–45 tahun) terlebih dahulu untuk membuka kolom NIK.';
     }
     return false;
   } else {
@@ -1264,9 +1264,7 @@ function calculateFormProgress() {
   };
 
   const requiredInputs = [
-    getVal('posisiSelect'),
     getVal('namaInput'),
-    getVal('genderInput'),
     getVal('usiaInput'),
     isNikVerified ? getVal('ktpInput') : "",
     getVal('waInput'),
